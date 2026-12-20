@@ -20,15 +20,24 @@ A Docker-based **testing** environment for
 | `Taskfile.yml` | Task runner: `up`, `down`, `update`, `dump`, `restore`, ... |
 | `env.example.txt` | Template for the local `.env` (ports, credentials, versions) |
 
-Runtime-only, never committed: `.env`, `public/site/`, `public/.htaccess`
-(created by the installer/entrypoint), `backups/`, `.task/`.
+Never committed: `.env`, `backups/`, `.task/`, `public/.htaccess`
+(regenerated from `htaccess.txt` by the entrypoint) and, inside the
+installed site, `public/site/config.php` (contains secrets) plus the
+generated `public/site/assets/{cache,logs,sessions,files,backups}`
+content. Your site code under `public/site/` (templates, classes,
+modules) is meant to be committed.
 
 ## Working rules
 
 - Rebuild the web image after changing anything under `docker/php/`:
   `docker compose up -d --build`. PHP and Apache settings are baked in.
 - `task update` syncs ProcessWire core files from the GitHub `dev` branch.
-  It must preserve `public/site/` and `public/.htaccess`.
+  It must preserve `public/site/`, `public/.htaccess` and this repo's
+  curated ignore policy (PW's stock `.gitignore` is excluded from the sync).
+  It also refreshes the git index (`git add --renormalize`) at the end:
+  GitHub archives carry CRLF vendor files and fresh mtimes on every
+  download, which otherwise leaves `public/wire/modules/**` showing as
+  modified with an empty diff.
 - Database data lives in the `db_data` named volume: `docker compose down`
   keeps it, `docker compose down -v` erases it.
 - Do not modify ProcessWire core or modules without explicit user

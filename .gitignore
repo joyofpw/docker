@@ -1,13 +1,52 @@
+# OS noise
 .DS_Store
 
 # local environment configuration
-.env
+/.env
 
 # task runner state
-.task
+/.task/
 
-# database dump files
-backups/
+# database dump files (anchored: must not swallow ProcessWire's
+# public/site/assets/backups/, which is handled below)
+/backups/
 
-# processwire runtime files (public/.gitignore covers the rest)
-#public/site/
+# ---------------------------------------------------------------------------
+# ProcessWire (public/)
+# ---------------------------------------------------------------------------
+
+# Apache rules are (re)generated from htaccess.txt by the container entrypoint
+public/.htaccess
+
+# ProcessWire scratch files (stock distribution conventions)
+public/.dev
+public/.ROADMAP.md
+public/tmp/
+public/old/
+public/*.old
+public/*.new
+public/pwx.php
+public/upgrade.php
+
+# editor / agent noise
+public/.idea/
+public/.svn/
+public/.claude/
+
+# Installed site (public/site): commit your code — templates, classes,
+# modules — while keeping generated content, caches and secrets out.
+public/site/config.php
+public/site/config-dev.php
+public/site/assets/installed.php
+public/site/assets/cache/*
+public/site/assets/logs/*
+public/site/assets/sessions/*
+public/site/assets/files/*
+public/site/assets/backups/*
+# ...but keep the deny-all .htaccess files ProcessWire writes into them
+!public/site/assets/*/.htaccess
+
+# The distributed core (wire/) and the stock profiles (site-ai/,
+# site-blank/, ...) are tracked in full so a fresh clone is a complete,
+# working ProcessWire. Do not port the exclusions of ProcessWire's own
+# source .gitignore (minified js, sass output, ...) into this file.

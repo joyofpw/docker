@@ -76,17 +76,25 @@ tasks:
         curl -fsSL -o "$tmp/pw-dev.zip" \
           https://github.com/processwire/processwire/archive/refs/heads/dev.zip
         unzip -q "$tmp/pw-dev.zip" -d "$tmp"
-        # Replace the stock ProcessWire files. The installed site and the
-        # local .htaccess are excluded, so they survive the update.
+        # Replace the stock ProcessWire files. The installed site, the local
+        # .htaccess and this repo's curated ignore policy are excluded, so
+        # they survive the update.
         rsync -a --delete \
           --exclude 'site/' \
           --exclude '.htaccess' \
+          --exclude '.gitignore' \
           --exclude '.DS_Store' \
           --exclude '.github/' \
           "$tmp/processwire-dev/" public/
         rm -rf "$tmp"
         echo "public/ updated to the latest ProcessWire dev version:"
         grep -m1 "const versionRevision" public/wire/core/ProcessWire.php || true
+        # GitHub regenerates the archive on every download, so rsync rewrites
+        # files (fresh mtimes) even when content is identical. That invalidates
+        # git's stat cache and makes the CRLF vendor files appear modified with
+        # an empty diff. Re-apply the clean filter to tracked files so the
+        # index stays accurate after an update.
+        git add --renormalize -- public/ >/dev/null 2>&1 || true
         if [ -n "$(docker compose ps -q web 2>/dev/null)" ]; then
           echo "Restarting the web container to apply the changes..."
           docker compose restart web
