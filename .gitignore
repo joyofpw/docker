@@ -9,9 +9,5 @@
 # database dump files
 backups/
 
-# database files (bind-mounted by docker-compose)
-docker/database/*
-!docker/database/.gitkeep
-
 # processwire runtime files (public/.gitignore covers the rest)
-public/site/
+#public/site/

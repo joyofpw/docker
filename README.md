@@ -73,11 +73,11 @@ To change the PHP version set `PHP_VERSION` in `.env` and rebuild:
 $ docker compose up -d --build
 ```
 
-> **Upgrading MariaDB with existing data**: if `docker/database` contains
-> files created by an older MariaDB release, dump the database first
-> (`task dump`), empty `docker/database`, start the new version and import
-> the dump back (`task restore`). Do not point a much newer image at an old
-> data directory.
+> **Upgrading MariaDB with existing data**: if the `db_data` volume contains
+> data from an older MariaDB release, dump the database first (`task dump`),
+> erase the volume with `docker compose down -v`, start the new version and
+> import the dump back (`task restore`). Do not point a much newer image at
+> an old data volume.
 
 ### Access the database using an external tool
 
@@ -88,24 +88,30 @@ $ docker compose up -d --build
 - *host* : `127.0.0.1`
 - *port* : the value of `MARIADB_PORT` (default `3306`)
 
+Alternatively, uncomment the `phpmyadmin` service in `docker-compose.yml`
+and run `docker compose up -d phpmyadmin` for a web UI at
+`http://127.0.0.1:8081`.
+
 ### Important
 
-Always **backup** your database sql because you may
-lose your data if you *prune your containers*.
+Always **backup** your database sql: erasing the volume with
+`docker compose down -v` or pruning Docker volumes deletes all your data.
 
 ```sh
 $ task dump
 ```
 
-### Known Issues
+### Database storage
 
-These issues may occur if the docker container was incorrectly stopped or pruned and restarted.
+All database data lives in the `db_data` named Docker volume, so the
+corruption issues of the old `docker/database` bind mount (`tc.log`,
+orphaned `*.idb` files) no longer apply.
 
-All the files are stored inside `docker/database`.
-
-When starting the database could fail. Delete the file `tc.log`.
-
-When importing sql may show `Error : Tablespace for table xxxx exists. Please DISCARD the tablespace before IMPORT.`. Search for `*.idb` files without it's matching `*.frm` file. Move those `idb` files to another directory or delete them.
+- `docker compose down` keeps the data; `docker compose down -v` **erases**
+  the database volume.
+- Back up with `task dump` and restore with `task restore -- file.sql`.
+- If you still have an old `docker/database` directory from previous
+  versions of this repo, it is no longer used and can be removed.
 
 ## PHP
 

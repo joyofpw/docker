@@ -36,7 +36,10 @@ services:
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:-pw_password}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root_password}
     volumes:
-      - ./docker/database:/var/lib/mysql
+      # Named volume instead of a host bind mount: avoids the datadir
+      # corruption issues (tc.log, orphaned *.idb) the old
+      # ./docker/database setup had.
+      - db_data:/var/lib/mysql
     ports:
       # Localhost only: no need to expose the database to the network.
       - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
@@ -44,4 +47,25 @@ services:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 12
+      # Failures during MariaDB startup don't count against retries.
+      start_period: 15s
+
+  # Optional web UI for the database. Uncomment to use:
+  #   docker compose up -d phpmyadmin
+  # ...and open http://127.0.0.1:8081 (PMA_PORT in .env).
+  # phpmyadmin:
+  #   image: phpmyadmin:5
+  #   restart: unless-stopped
+  #   ports:
+  #     - "${PMA_PORT:-8081}:80"
+  #   environment:
+  #     PMA_HOST: db
+  #     PMA_PORT: 3306
+  #     UPLOAD_LIMIT: 100M
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
+volumes:
+  db_data:
