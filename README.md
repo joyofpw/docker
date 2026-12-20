@@ -1,6 +1,6 @@
 # Docker files for ProcessWire
 
-These files is a base structure for [ProcessWire](https://processwire.com)
+These files are a base structure for [ProcessWire](https://processwire.com)
 projects using [Docker](https://www.docker.com/).
 
 This is a **testing** environment docker configuration tailored for *ProcessWire*. 
@@ -8,91 +8,145 @@ If you want to use it in production you must properly check security and other c
 
 ## Setup
 
+Place your ProcessWire files (`index.php`, `wire/`, `install.php` and the
+`site-*` profiles) inside the `public` directory. You can copy files from an
+existing project, download a fresh copy from
+[processwire.com](https://processwire.com/download/), or fetch the latest
+`dev` branch files straight from
+[GitHub](https://github.com/processwire/processwire/tree/dev) with:
+
+```sh
+$ task update
+```
+
+`task update` replaces the stock ProcessWire files in `public/` and keeps
+your installed site (`public/site`) and local `public/.htaccess` untouched.
+
 For starting the project use
 
 ```sh
 $ docker compose up -d --build
 ```
 
-A new `Apache` and `MariaDB` instance will start.
+A new `Apache` and `MariaDB` instance will start. On first boot the web
+container creates `public/.htaccess` from `htaccess.txt` when missing, then
+serves `public/` as the document root.
 
-Configure your `ProcessWire` files in `public` directory. You can copy
-files from a existing project or install a fresh copy.
+Open `http://127.0.0.1:8080` in your browser (change the port with
+`WEB_PORT`) and follow the ProcessWire installer.
 
 ## Dev Environment
 
 Create a new `.env` file with the environment configuration.
-Use [env.example.txt](env.example.txt) file as base.
-
-Use these credentials in `ProcessWire` configuration.
+Use the [env.example.txt](env.example.txt) file as base.
 
 ```sh
-WEB_PORT=8080
-MARIADB_HOST=db
-MARIADB_PORT=3306
-MARIADB_DATABASE=pw_db
-MARIADB_USER=pw_user
-MARIADB_PASSWORD=pw_password
-MARIADB_ROOT_PASSWORD=root_password
+$ cp env.example.txt .env
 ```
 
-Access the database using an external tool such as [HeidiSQL](https://www.heidisql.com/) or [DBeaver](https://dbeaver.io/).
-Use the local machine IP and port:
+Use these credentials in the `ProcessWire` installer.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| WEB_PORT | 8080 | Host port for Apache |
+| PHP_VERSION | 8.6 | PHP base image version |
+| MARIADB_VERSION | 12.3 | MariaDB image version |
+| MARIADB_PORT | 3306 | Host port for MariaDB (external tools) |
+| MARIADB_DATABASE | pw_db | Database name |
+| MARIADB_USER | pw_user | Database user |
+| MARIADB_PASSWORD | pw_password | Database password |
+| MARIADB_ROOT_PASSWORD | root_password | Database root password |
+
+### Versions
+
+Defaults as of December 2026:
+
+- **PHP 8.6**: latest stable branch (active support until December 2028).
+  Supported alternatives: `8.5`, `8.4`.
+- **MariaDB 12.3**: latest long-term support release. Alternatives: `11.8`
+  (previous LTS), `13.0` (rolling release), `lts` (alias that tracks the
+  latest LTS).
+
+To change the PHP version set `PHP_VERSION` in `.env` and rebuild:
+
+```sh
+$ docker compose up -d --build
+```
+
+> **Upgrading MariaDB with existing data**: if `docker/database` contains
+> files created by an older MariaDB release, dump the database first
+> (`task dump`), empty `docker/database`, start the new version and import
+> the dump back (`task restore`). Do not point a much newer image at an old
+> data directory.
+
+### Access the database using an external tool
+
+- [Sequel Ace](https://sequel-ace.com/)
+- [HeidiSQL](https://www.heidisql.com/)
+- [DBeaver](https://dbeaver.io/)
 
 - *host* : `127.0.0.1`
-- *port* `3306`
+- *port* : the value of `MARIADB_PORT` (default `3306`)
 
 ### Important
 
-Always **backup** your database sql because you may 
-loose your data if you *prune your containers*.
+Always **backup** your database sql because you may
+lose your data if you *prune your containers*.
+
+```sh
+$ task dump
+```
 
 ### Known Issues
 
-These issues may ocur if the docker container was incorrectly stopped or pruned and restarted.
+These issues may occur if the docker container was incorrectly stopped or pruned and restarted.
 
 All the files are stored inside `docker/database`.
 
-When starting database could fail. Delete the file `tc.log`.
+When starting the database could fail. Delete the file `tc.log`.
 
 When importing sql may show `Error : Tablespace for table xxxx exists. Please DISCARD the tablespace before IMPORT.`. Search for `*.idb` files without it's matching `*.frm` file. Move those `idb` files to another directory or delete them.
 
 ## PHP
 
-For changing *PHP* settings go to [`docker/php/config/local.ini`](/docker/php/config/local.ini) and then rebuild
-the containers. For installing additional modules change the [`docker/php/Dockerfile`](/docker/php/Dockerfile).
+For changing *PHP* settings go to [`docker/php/config/local.ini`](docker/php/config/local.ini) and then rebuild
+the containers. For installing additional modules change the [`docker/php/Dockerfile`](docker/php/Dockerfile).
 
 - Default timezone *UTC*.
+- OPcache is bundled with the base image and tuned in `local.ini`.
 
 ## Local host
 
-Once `Docker` is running you can access `ProcessWire` by going to localhost
-in your browser. `127.0.0.1:8080`. Is recommended that you edit your `hosts` file
+Once `Docker` is running you can access *ProcessWire* by going to localhost
+in your browser. `127.0.0.1:8080`. It is recommended that you edit your `hosts` file
 to add a custom domain.
 
-If you want to use another port (default is 8080) you must change it in the `docker-compose.yaml` file.
-
-```yml
-ports:
-    # local port : docker port
-    - 8080:80
-```
+If you want to use another port (default is 8080) set `WEB_PORT` in your `.env` file.
 
 ## Docker Commands
 
-- `docker-compose up -d` : Starts the containers
-- `docker ps`: Show the running containers
-- `docker kill <container id>`: Kills a container
-- `docker network prune`: Reset the network
-- `docker container prune`: Resets the stopped containers
+- `docker compose up -d --build` : Builds and starts the containers
+- `docker compose ps` : Show the running containers
+- `docker compose kill <container id>` : Kills a container
+- `docker network prune` : Reset the network
+- `docker container prune` : Resets the stopped containers
 
 ## Taskfile
 
-A [Taskfile](https://taskfile.dev/) is a way of simplifyng some tasks.
+A [Taskfile](https://taskfile.dev/) is a way of simplifying some tasks.
 
-- `task up`: Will start the containers.
-- `task down`: Will stop the containers.
-- `task restart`: Will stop and then start the containers.
+- `task up` : Will build and start the containers.
+- `task down` : Will stop the containers.
+- `task restart` : Will stop and then start the containers.
+- `task build` : Will build the web image.
+- `task logs` : Will follow the container logs.
+- `task ps` : Will show the running containers.
+- `task shell` : Opens a shell in the web container.
+- `task db` : Opens a shell in the database container.
+- `task sql` : Opens the MariaDB client.
+- `task dump` : Dumps the database into `backups/dump.sql`.
+- `task restore -- file.sql` : Restores a dump from `backups/`.
+- `task update` : Installs or updates the ProcessWire files in `public/` from the latest [dev branch](https://github.com/processwire/processwire/tree/dev). Keeps `public/site` and `public/.htaccess`.
 
 ## Other Resources
 

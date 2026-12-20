@@ -1,15 +1,20 @@
-version: '3.17'
+version: '3'
 
 tasks:
   default:
-    desc: Runs task up command
+    desc: Build and start the Docker environment (background)
     cmds:
-      - task up
+      - task: up
 
   up:
     desc: Build and start the Docker environment (background)
     cmds:
       - docker compose up -d --build
+
+  build:
+    desc: Build (or rebuild) the web image
+    cmds:
+      - docker compose build
 
   down:
     desc: Stop and remove the Docker environment
@@ -19,8 +24,8 @@ tasks:
   restart:
     desc: Restart the Docker environment
     cmds:
-      - task down
-      - task up
+      - task: down
+      - task: up
 
   logs:
     desc: Follow container logs
@@ -41,3 +46,49 @@ tasks:
     desc: Open a shell in the MariaDB container
     cmds:
       - docker compose exec db bash
+
+  sql:
+    desc: Open the MariaDB client (prompts for the root password)
+    cmds:
+      - docker compose exec db mariadb -uroot -p
+
+  dump:
+    desc: "Dump the database into ./backups (usage: task dump -- file.sql)"
+    cmds:
+      - mkdir -p backups
+      - docker compose exec -T db sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"' > backups/{{.CLI_ARGS | default "dump.sql"}}
+
+  restore:
+    desc: "Restore a database dump from ./backups (usage: task restore -- file.sql)"
+    preconditions:
+      - test -f backups/{{.CLI_ARGS}}
+    cmds:
+      - docker compose exec -T db sh -c 'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"' < backups/{{.CLI_ARGS}}
+
+  update:
+    aliases: [pw-update]
+    desc: "Install or update the ProcessWire files in public/ from the latest GitHub dev branch (keeps site/ and .htaccess)"
+    cmds:
+      - |
+        set -e
+        tmp="$(mktemp -d)"
+        echo "Downloading the latest ProcessWire dev branch from github.com/processwire/processwire..."
+        curl -fsSL -o "$tmp/pw-dev.zip" \
+          https://github.com/processwire/processwire/archive/refs/heads/dev.zip
+        unzip -q "$tmp/pw-dev.zip" -d "$tmp"
+        # Replace the stock ProcessWire files. The installed site and the
+        # local .htaccess are excluded, so they survive the update.
+        rsync -a --delete \
+          --exclude 'site/' \
+          --exclude '.htaccess' \
+          --exclude '.DS_Store' \
+          --exclude '.github/' \
+          "$tmp/processwire-dev/" public/
+        rm -rf "$tmp"
+        echo "public/ updated to the latest ProcessWire dev version:"
+        grep -m1 "const versionRevision" public/wire/core/ProcessWire.php || true
+        if [ -n "$(docker compose ps -q web 2>/dev/null)" ]; then
+          echo "Restarting the web container to apply the changes..."
+          docker compose restart web
+        fi
+        echo "Done. Preserved: public/site and public/.htaccess"

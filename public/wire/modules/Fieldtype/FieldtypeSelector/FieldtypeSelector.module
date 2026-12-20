@@ -1,0 +1,140 @@
+<?php namespace ProcessWire;
+
+/**
+ * ProcessWire Selector Fieldtype
+ *
+ * Concept by Antti Peisa, Code by Ryan Cramer, Sponsored by Avoine
+ * 
+ * ProcessWire 3.x, Copyright 2023 by Ryan Cramer
+ * https://processwire.com
+ *
+ */
+
+class FieldtypeSelector extends Fieldtype {
+
+	public static function getModuleInfo() {
+		return array(
+			'title' => 'Selector',
+			'version' => 13,
+			'summary' => 'Build a page finding selector visually.',
+			'author' => 'Avoine + ProcessWire',
+		);
+	}
+
+	/**
+	 * Get the Field class to use for fields of this type
+	 *
+	 * @param array $a Field data from DB (if needed)
+	 * @return string
+	 * @since 3.0.258
+	 *
+	 */
+	public function getFieldClass(array $a = array()) {
+		return 'SelectorField';
+	}
+
+	public function getInputfield(Page $page, Field $field) {
+		/** @var InputfieldSelector $inputfield */
+		$inputfield = $this->wire()->modules->get('InputfieldSelector'); 
+		$inputfield->initValue = $field->get('initValue'); 
+		return $inputfield; 
+	}	
+
+	public function ___getCompatibleFieldtypes(Field $field) {
+		$fieldtypes = $this->wire(new Fieldtypes());
+		foreach($this->wire()->fieldtypes as $fieldtype) {
+			if($fieldtype instanceof FieldtypeText || $fieldtype instanceof FieldtypeSelector) {
+				$fieldtypes->add($fieldtype);
+			}
+		}
+		return $fieldtypes;
+	}
+
+	public function sanitizeValue(Page $page, Field $field, $value) {
+		return $value;
+	}
+
+	public function ___formatValue(Page $page, Field $field, $value) {
+		return $value; 
+	}
+
+	public function ___sleepValue(Page $page, Field $field, $value) {
+		$initValue = trim((string) $field->get('initValue'));
+		$value = (string) $value;
+		if(strlen($initValue) && strpos($value, $initValue) === 0) {
+			$value = trim((string) substr($value, strlen($initValue)+1), ', '); 
+		}
+		return parent::___sleepValue($page, $field, $value); 
+	}
+
+	public function ___wakeupValue(Page $page, Field $field, $value) {
+		$value = (string) parent::___wakeupValue($page, $field, $value); 
+		$initValue = trim((string) $field->get('initValue'));
+		if(strlen($initValue) && strpos($value, $initValue) === false) {
+			$value = "$initValue, $value";
+		}
+		return $value; 
+	}
+	
+	/**
+	 * Return the database schema in specified format
+	 * 
+	 * @param Field $field
+	 * @return array
+	 *
+	 */
+	public function getDatabaseSchema(Field $field) {
+		$schema = parent::getDatabaseSchema($field);
+		$len = $this->wire()->database->getMaxIndexLength();
+		$schema['data'] = 'text NOT NULL';
+		$schema['keys']['data_exact'] = "KEY `data_exact` (`data`($len))";
+		$schema['keys']['data'] = 'FULLTEXT KEY `data` (`data`)';
+		return $schema;
+	}
+
+	/**
+	 * Update a query to match the text with a fulltext index
+	 * 
+	 * @param DatabaseQuerySelect $query
+	 * @param string $table
+	 * @param string $subfield
+	 * @param string $operator
+	 * @param mixed $value
+	 * @return DatabaseQuery|DatabaseQuerySelect
+	 *
+	 */
+	public function getMatchQuery($query, $table, $subfield, $operator, $value) {
+		/** @var DatabaseQuerySelectFulltext $ft */
+		$ft = $this->wire(new DatabaseQuerySelectFulltext($query));
+		$ft->match($table, $subfield, $operator, $value);
+		return $query;
+	}
+
+	public function ___getConfigInputfields(Field $field) {
+		$inputfields = parent::___getConfigInputfields($field);
+		$modules = $this->wire()->modules;
+
+		/** @var InputfieldText $f */
+		$f = $modules->get('InputfieldText'); 
+		$f->attr('name', 'initValue'); 
+		$f->label = $this->_('Initial Selector Value'); 
+		$f->description = $this->_('Enter an initial selector string that will be used as the enforced starting point for any selectors generated from this field. Any pages matching the user selector will be bound within the selector you enter here.'); 
+		$f->notes = $this->_('Example: template=product'); 
+		$f->attr('value', $field->get('initValue') ? $field->get('initValue') : ''); 
+		$inputfields->add($f);
+
+		/** @var InputfieldText $f */
+		$f = $modules->get('InputfieldText');
+		$f->attr('name', 'previewColumns');
+		$f->label = $this->_('Preview Columns');
+		$f->description = $this->_('Enter a CSV string of columns/field names to show in previews generated from this field.');
+		$f->notes = $this->_('Example: name, template, parent, id');
+		$f->attr('value', $field->get('previewColumns') ? $field->get('previewColumns') : '');
+		$inputfields->add($f);
+
+		return $inputfields;
+	}
+
+}
+
+require_once(__DIR__ . '/SelectorField.php');

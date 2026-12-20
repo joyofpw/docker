@@ -1,36 +1,47 @@
+name: joyofpw
+
 services:
   web:
     build:
       context: ./docker/php
-    container_name: pw-web
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.6}
+    container_name: ${WEB_CONTAINER:-joyofpw-web}
+    restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
     volumes:
-      - .:/var/www/html
-      - ./docker/php/config:/usr/local/etc/php/conf.d
+      # ProcessWire document root: the Apache docroot is public/.
+      - ./public:/var/www/html
     depends_on:
       db:
         condition: service_healthy
     environment:
       MARIADB_HOST: ${MARIADB_HOST:-db}
-      MARIADB_PORT: ${MARIADB_PORT:-3306}
-      MARIADB_DATABASE: ${MARIADB_DATABASE}
-      MARIADB_USER: ${MARIADB_USER}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      # Inside the docker network the database always listens on 3306.
+      # MARIADB_PORT in .env is the port published on the host for
+      # external tools (Sequel Ace, DBeaver, HeidiSQL, ...).
+      MARIADB_PORT: 3306
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-pw_db}
+      MARIADB_USER: ${MARIADB_USER:-pw_user}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-pw_password}
 
   db:
-    image: mariadb:11.4
-    container_name: pw-db
+    image: mariadb:${MARIADB_VERSION:-12.3}
+    container_name: ${DB_CONTAINER:-joyofpw-db}
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: ${MARIADB_DATABASE}
-      MARIADB_USER: ${MARIADB_USER}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-pw_db}
+      MARIADB_USER: ${MARIADB_USER:-pw_user}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-pw_password}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root_password}
     volumes:
       - ./docker/database:/var/lib/mysql
+    ports:
+      # Localhost only: no need to expose the database to the network.
+      - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20

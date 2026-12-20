@@ -1,0 +1,26 @@
+/**
+ * content.scss
+ *
+ * All styles should be wrapped in a .mce-content-body element in order for this to
+ * be compatible with both normal and inline modes.  
+ *
+ */
+
+@import "vars";
+
+// light-dark() pairs use the same dark values as wire-dark.scss, so that when this
+// (the default content_css) is used in TinyMCE's inline mode -- which edits directly in
+// the admin page DOM rather than an isolated iframe -- it automatically adapts to the
+// admin theme's current color-scheme (system, light, or dark) instead of assuming a
+// light page background that may not match. Classic (iframe) mode picks up whatever
+// color-scheme applies to its (separate) document: normally the OS preference, or the
+// Konkat admin theme's explicit light/dark setting where that theme injects one via
+// TinyMCE's content_style option (see themes/default/init.php), matching this mode's
+// intended behavior since processwire/processwire-issues#2156.
+$text-color: light-dark(#333, #eee);
+$text-color-muted: light-dark(#999, #8a8f97);
+$headline-color: light-dark(#222, #fff);
+$border-color: light-dark(#ccc, #6d737b);
+$link-color: light-dark(#0782C1, #4099ff);
+
+@import "common";

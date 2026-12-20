@@ -1,0 +1,25 @@
+.InputfieldPageAdd {
+	margin-top: 1em;
+}
+
+.InputfieldPageAddButton {
+	margin-bottom: 0 !important;
+}
+
+.InputfieldPageAddItems {
+	display: none; 
+	margin-top: 0 !important; 
+}
+
+.InputfieldPageAddItems input {
+	width: 99%; 
+}
+
+/* identify unpublished and hidden pages, as in the page list */
+.InputfieldPage .PageListStatusUnpublished {
+	text-decoration: line-through;
+}
+
+.InputfieldPage .PageListStatusHidden {
+	opacity: 0.5;
+}

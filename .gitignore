@@ -1,11 +1,17 @@
 .DS_Store
-# uncomment if needed
+
+# local environment configuration
 .env
+
+# task runner state
+.task
+
+# database dump files
+backups/
+
+# database files (bind-mounted by docker-compose)
 docker/database/*
 !docker/database/.gitkeep
-site/assets/cache/*
-!site/assets/cache/.htaccess
-site/assets/logs/*
-!site/assets/logs/.htaccess
-site/assets/sessions/*
-!site/assets/sessions/.htaccess
+
+# processwire runtime files (public/.gitignore covers the rest)
+public/site/
